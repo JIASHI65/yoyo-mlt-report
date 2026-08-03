@@ -436,7 +436,7 @@ text=f"""📢 chat-area：**{mc:,}** 条（👥 {mc_speakers}人）
 
 🔥 **LLM 话题分析**：
 {', '.join(analysis.get('topics',[])[:5])}
-{sent_label} · {analysis.get('summary','')}
+{analysis.get("user_sentiment","")}
 
 📡 **频道 TOP 5**：{top5}"""
 
