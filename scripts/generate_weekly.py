@@ -85,9 +85,9 @@ def arkanalyze(messages):
 
 聊天记录：
 {{text}}"""
-    data=json.dumps({{"model":"deepseek-v4-flash-260425","input":[{{"role":"user","content":[{{"type":"input_text","text":prompt}}]}}]}}).encode()
+    data=json.dumps({"model":"deepseek-v4-flash-260425","input":[{"role":"user","content":[{"type":"input_text","text":prompt}]}]}).encode()
     req=urllib.request.Request("https://ark.cn-beijing.volces.com/api/v3/responses",data=data,
-        headers={{"Content-Type":"application/json","Authorization":f"Bearer {{ARK_KEY}}"}})
+        headers={"Content-Type":"application/json","Authorization":f"Bearer {ARK_KEY}"})
     resp=json.loads(urllib.request.urlopen(req,timeout=90).read())
     for item in resp.get("output",[]):
         if item.get("type")=="message":
@@ -97,8 +97,8 @@ def arkanalyze(messages):
                         raw=c.get("text","").strip()
                         for fence in ["```json","```"]: raw=raw.replace(fence,"")
                         return json.loads(raw)
-                    except: return {{"hot_discussions":[],"user_sentiment":c.get("text","")[:200],"pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}}
-    return {{"hot_discussions":[],"user_sentiment":"分析失败","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}}
+                    except: return {"hot_discussions":[],"user_sentiment":c.get("text","")[:200],"pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}
+    return {"hot_discussions":[],"user_sentiment":"分析失败","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}
 
 
 def fmt_change(c,p):
