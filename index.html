@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>My Leisure Time · 周报 07/27-08/03</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0e17;color:#e0e6f0;font-family:-apple-system,'Inter','Segoe UI',sans-serif;min-height:100vh}
+.container{max-width:1100px;margin:0 auto;padding:20px}
+.header{text-align:center;padding:40px 0 30px;border-bottom:1px solid rgba(0,255,255,.08);margin-bottom:28px}
+.header .logo{font-size:13px;color:#00d4ff;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.header h1{font-size:34px;font-weight:700;background:linear-gradient(135deg,#00d4ff,#7b2ff7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header .subtitle{color:#8892b0;font-size:14px;margin-top:6px}
+.header .badge{display:inline-block;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:#00d4ff;padding:4px 14px;border-radius:12px;font-size:11px;margin-top:10px}
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:26px}
+.kpi-card{background:linear-gradient(135deg,rgba(20,30,60,.8),rgba(15,20,40,.8));border:1px solid rgba(0,212,255,.1);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#00d4ff,#7b2ff7);opacity:.5}
+.kpi-card .label{color:#8892b0;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px}
+.kpi-card .value{font-size:30px;font-weight:700;margin:6px 0 3px;letter-spacing:-1px}
+.kpi-card .muted{font-size:12px;color:#5a6480;margin-top:2px}
+.kpi-card .change{font-size:12px;font-weight:500;margin-top:2px}
+.kpi-card .change.up{color:#00e676}.kpi-card .change.down{color:#ff6b6b}
+.blue{color:#00d4ff}.green{color:#00e676}.pink{color:#ff6b9d}.orange{color:#ffab00}.purple{color:#b388ff}
+/* Sections */
+.section{background:linear-gradient(135deg,rgba(20,30,60,.5),rgba(15,20,40,.5));border:1px solid rgba(0,212,255,.06);border-radius:14px;padding:24px;margin-bottom:20px}
+.section-title{font-size:16px;font-weight:600;color:#00d4ff;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.section-title .icon{font-size:18px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:768px){.two-col{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+/* Tables */
+.data-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.data-table th{color:#5a6480;font-weight:500;text-transform:uppercase;letter-spacing:.5px;padding:9px;text-align:left;border-bottom:1px solid rgba(255,255,255,.05);font-size:10px}
+.data-table td{padding:9px;border-bottom:1px solid rgba(255,255,255,.03)}
+.data-table tr:hover td{background:rgba(0,212,255,.02)}
+.data-table .num{text-align:right;font-weight:500}
+.data-table .dim td{opacity:.35}
+/* Chart */
+.daily-chart{display:flex;gap:6px;align-items:flex-end;height:140px;padding:12px 0;justify-content:center}
+.daily-bar{flex:1;max-width:80px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.daily-bar .bar{width:100%;border-radius:4px 4px 0 0;min-height:4px;background:linear-gradient(180deg,#00d4ff,rgba(0,212,255,.15))}
+.daily-bar .val-label{font-size:9px;font-weight:600;color:#e0e6f0}
+.daily-bar .day-label{font-size:9px;color:#5a6480;margin-top:1px}
+/* Tags */
+.tag{display:inline-block;border:1px solid;border-radius:20px;padding:3px 12px;font-size:11px;margin:3px 4px;font-weight:500}
+.tag.kw{border-radius:6px;font-size:10px;padding:2px 8px}
+.tags-area{line-height:2}
+/* Rank */
+.rank-list{list-style:none}
+.rank-list li{display:flex;align-items:center;padding:7px 10px;margin:2px 0;background:rgba(0,0,0,.15);border-radius:8px;gap:10px;font-size:12px}
+.rank-list .rank{font-weight:700;font-size:14px;min-width:28px;text-align:center}
+.rank-list .name{flex:1}
+.rank-list .score{font-weight:600;color:#00d4ff}
+/* Alert */
+.alert{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:10px;padding:12px 18px;margin-bottom:16px;font-size:13px;color:#ff6b6b}
+/* Footer */
+.footer{text-align:center;padding:24px;color:#5a6480;font-size:11px}
+.footer p{margin-top:3px}
+</style></head>
+<body><div class="container">
+
+<div class="header">
+  <div class="logo">📊 Weekly Community Report</div>
+  <h1>My Leisure Time</h1>
+  <div class="subtitle">07/27-08/03 · 社群周报 · 2026/08/03 生成</div>
+  <span class="badge">🤖 Mochi Bot · 话题分析 by DeepSeek</span>
+</div>
+
+
+
+<!-- ═══ 核心指标 KPI ═══ -->
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="label">🗣️ 全频道消息</div><div class="value blue">4,870</div><div class="muted">日均 695 条</div>
+    <div class="change up">环比 新增</div>
+  </div>
+  <div class="kpi-card"><div class="label">💬 chat-area</div><div class="value green">2,655</div><div class="muted">👥 172 人发言</div></div>
+  <div class="kpi-card"><div class="label">🆕 新发言者</div><div class="value pink">172</div><div class="muted">本周首次说话</div></div>
+  <div class="kpi-card"><div class="label">🔄 回流用户</div><div class="value orange">0</div><div class="muted">上周也发言了</div></div>
+  <div class="kpi-card"><div class="label">📡 活跃频道</div><div class="value purple">10<span style="font-size:14px;color:#8892b0"> /10</span></div><div class="muted">本周有消息的频道</div></div>
+  <div class="kpi-card"><div class="label">🟢 积极</div><div class="value" style="color:#00e676;font-size:22px">社群氛围</div><span style="font-size:11px;color:#00e676">社群活跃，玩家分享创意与感谢，但存在困惑和刻板印...</span></div>
+</div>
+
+<!-- ═══ 话题 & 情绪 ═══ -->
+<div class="section">
+  <div class="section-title"><span class="icon">🔥</span> LLM 话题分析 · 本周热议</div>
+  <div class="tags-area"><span class="tag" style="border-color:#00d4ff;color:#00d4ff">游戏货币获取</span><span class="tag" style="border-color:#b388ff;color:#b388ff">装饰与设计比赛</span><span class="tag" style="border-color:#ff6b9d;color:#ff6b9d">游戏进度与解锁</span><span class="tag" style="border-color:#00e676;color:#00e676">社区互动与感谢</span><span class="tag" style="border-color:#ffab00;color:#ffab00">角色刻板印象讨论</span><span class="tag" style="border-color:#ff6b6b;color:#ff6b6b">问题反馈与困惑</span></div>
+  <div style="margin-top:10px;font-size:13px;color:#8892b0">📝 社群活跃，玩家分享创意与感谢，但存在困惑和刻板印象担忧。</div>
+  <div style="margin-top:8px;font-size:12px;color:#ffab00">⚠️ 角色刻板印象问题需关注</div>
+  <div style="margin-top:10px"><span style="font-size:11px;color:#5a6480">高频词：</span><span class="tags-area"><span class="tag kw" style="border-color:#00d4ff;color:#00d4ff">Shellie coins</span><span class="tag kw" style="border-color:#b388ff;color:#b388ff">蓝贝壳</span><span class="tag kw" style="border-color:#ff6b9d;color:#ff6b9d">屋顶</span><span class="tag kw" style="border-color:#00e676;color:#00e676">设计比赛</span><span class="tag kw" style="border-color:#ffab00;color:#ffab00">投票</span><span class="tag kw" style="border-color:#ff6b6b;color:#ff6b6b">固定组合</span><span class="tag kw" style="border-color:#00d4ff;color:#00d4ff">发型</span><span class="tag kw" style="border-color:#b388ff;color:#b388ff">社区氛围</span></span></div>
+</div>
+
+<!-- ═══ 日活跃趋势 ═══ -->
+<div class="section">
+  <div class="section-title"><span class="icon">📈</span> chat-area 日活跃趋势（近 7 天）</div>
+  <div class="daily-chart"><div class="daily-bar"><div class="bar" style="height:120px"></div><div class="val-label">644</div><div class="day-label">07-28</div></div><div class="daily-bar"><div class="bar" style="height:61px"></div><div class="val-label">332</div><div class="day-label">07-29</div></div><div class="daily-bar"><div class="bar" style="height:29px"></div><div class="val-label">160</div><div class="day-label">07-30</div></div><div class="daily-bar"><div class="bar" style="height:63px"></div><div class="val-label">340</div><div class="day-label">07-31</div></div><div class="daily-bar"><div class="bar" style="height:59px"></div><div class="val-label">319</div><div class="day-label">08-01</div></div><div class="daily-bar"><div class="bar" style="height:102px"></div><div class="val-label">551</div><div class="day-label">08-02</div></div><div class="daily-bar"><div class="bar" style="height:8px"></div><div class="val-label">47</div><div class="day-label">08-03</div></div></div>
+  <p style="text-align:center;color:#5a6480;font-size:10px;margin-top:6px">💡 非 Bot 消息量 · 条/天</p>
+</div>
+
+<!-- ═══ 频道分布 + TOP10 ═══ -->
+<div class="two-col">
+<div class="section">
+  <div class="section-title"><span class="icon">📡</span> 各频道消息分布</div>
+  <table class="data-table">
+    <tr><th>频道</th><th class="num">消息量</th></tr>
+    <tr class=""><td>🔥 #chat-area</td><td class="num">2,655</td></tr><tr class=""><td>🔥 #newbie-help-corner</td><td class="num">676</td></tr><tr class=""><td>🔥 #fan-creations</td><td class="num">449</td></tr><tr class=""><td>🔥 #room-decor</td><td class="num">400</td></tr><tr class=""><td>🔥 #weekly-challenge</td><td class="num">258</td></tr><tr class=""><td>📊 #inspiration-station</td><td class="num">114</td></tr><tr class=""><td>📊 #show-us-your-pet</td><td class="num">106</td></tr><tr class=""><td>📊 #strategy-chat</td><td class="num">99</td></tr><tr class=""><td>📊 #outfit-styling</td><td class="num">87</td></tr><tr class=""><td>💤 #creation-gallery</td><td class="num">26</td></tr>
+  </table>
+  <div style="margin-top:8px;font-size:10px;color:#5a6480">🔥>200 📊>50 💤≤50 ⛔无消息</div>
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="icon">🏆</span> TOP 10 活跃成员</div>
+  <ul class="rank-list"><li><span class="rank" style="color:#00d4ff">🥇</span><span class="name">widdipop</span><span class="score">~275条</span></li><li><span class="rank" style="color:#b388ff">🥈</span><span class="name">hoardinghermit</span><span class="score">~254条</span></li><li><span class="rank" style="color:#ffab00">🥉</span><span class="name">the_silly_ever</span><span class="score">~191条</span></li><li><span class="rank">#4</span><span class="name">vilwithglasses</span><span class="score">~139条</span></li><li><span class="rank">#5</span><span class="name">yukii19</span><span class="score">~98条</span></li><li><span class="rank">#6</span><span class="name">schrodingers_morrow</span><span class="score">~95条</span></li><li><span class="rank">#7</span><span class="name">ex.tinct0</span><span class="score">~93条</span></li><li><span class="rank">#8</span><span class="name">good.sam_aritan</span><span class="score">~93条</span></li><li><span class="rank">#9</span><span class="name">meloni271</span><span class="score">~93条</span></li><li><span class="rank">#10</span><span class="name">gingergoe</span><span class="score">~92条</span></li></ul>
+</div>
+</div>
+
+<!-- ═══ 分类指标 ═══ -->
+<div class="section">
+  <div class="section-title"><span class="icon">📋</span> 分类数据指标</div>
+  <table class="data-table">
+    <tr><th>类别</th><th class="num">本周</th><th>说明</th></tr>
+    <tr><td>🎨 作品分享</td><td class="num">475</td><td>creation-gallery + fan-creations</td></tr>
+    <tr><td>🌱 新人求助</td><td class="num">676</td><td>newbie-help-corner</td></tr>
+    <tr><td>🎯 攻略讨论</td><td class="num">99</td><td>strategy-chat</td></tr>
+    <tr><td>🥂 周挑战</td><td class="num">258</td><td>weekly-challenge</td></tr>
+    <tr><td>🐈 宠物分享</td><td class="num">106</td><td>show-us-your-pet</td></tr>
+    <tr><td>🌟 灵感参考</td><td class="num">114</td><td>inspiration-station</td></tr>
+    <tr><td>🧹 房间装饰</td><td class="num">400</td><td>room-decor</td></tr>
+    <tr><td>👕 穿搭展示</td><td class="num">87</td><td>outfit-styling</td></tr>
+  </table>
+</div>
+
+<div class="footer">
+  <p>🤖 由 GitHub Actions 自动生成 · 2026年08月03日 10:38 UTC</p>
+  <p>数据来源: Discord · My Leisure Time · 话题分析: DeepSeek V4 Flash · 通过 ARK API</p>
+</div>
+
+</div></body></html>
