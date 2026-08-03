@@ -74,17 +74,23 @@ def quick_count(channel_id):
     return count
 
 def arkanalyze(messages):
-    if not messages: return {"hot_discussions":[],"user_sentiment":"","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}
-    text="\n".join(f"{i+1}. {m}" for i,m in enumerate(messages[:80]))
-    prompt=f"""你是社群运营分析师。分析以下游戏社群本周聊天记录，给出具体、有信息量的分析。
+    meaningful = [m for m in messages if len(m.strip()) > 3]
+    if not meaningful: return {"hot_discussions":[],"user_sentiment":"","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":"","keyword_cloud":[],"weekly_summary":""}
+    text="\n".join(f"{i+1}. {m}" for i,m in enumerate(meaningful[:80]))
+    prompt=f"""你是资深游戏社群运营分析师。仔细阅读以下本周 Discord 聊天记录，做深入分析。
 
-返回纯JSON（不要markdown代码块）：
-{{"hot_discussions":[{{"theme":"具体主题","detail":"大家聊什么、代表观点","buzz":"🔥高/📊中/💬一般"}}],"user_sentiment":"整体情绪+原因(一句话)","pain_points":["具体痛点1"],"highlights":["亮点/有趣事件"],"notable_quotes":["代表发言"],"emerging_topics":"新趋势"}}
+返回纯JSON（不要markdown代码块，不要省略任何字段）：
+{{"hot_discussions":[{{"theme":"15字主题","detail":"100字以上：具体聊什么、不同观点、谁主导、结论","buzz":"🔥高/📊中/💬一般","participants":"大概人数"}}],"user_sentiment":"50字：正/负面占比%、情绪趋势","pain_points":["50字以上：具体抱怨什么、影响多大"],"highlights":["30字以上：具体事件、反响"],"notable_quotes":["至少6条英文原文"],"emerging_topics":"30字：新趋势","keyword_cloud":["10个高频词"],"weekly_summary":"80字：本周总结+运营建议"}}
 
-要求：不要泛泛而谈，pain_points要写用户实际抱怨的游戏内容。用中文返回。
+要求：
+1. 每条都要具体有信息量，不泛泛而谈
+2. pain_points 写出抱怨的具体游戏机制/功能
+3. quotes 保留英文原文，至少6条
+4. 运营视角：这个信息意味着什么
+5. 中文分析，quotes保留英文
 
 聊天记录：
-{{text}}"""
+{text}"""
     data=json.dumps({"model":"deepseek-v4-flash-260425","input":[{"role":"user","content":[{"type":"input_text","text":prompt}]}]}).encode()
     req=urllib.request.Request("https://ark.cn-beijing.volces.com/api/v3/responses",data=data,
         headers={"Content-Type":"application/json","Authorization":f"Bearer {ARK_KEY}"})
@@ -97,8 +103,8 @@ def arkanalyze(messages):
                         raw=c.get("text","").strip()
                         for fence in ["```json","```"]: raw=raw.replace(fence,"")
                         return json.loads(raw)
-                    except: return {"hot_discussions":[],"user_sentiment":c.get("text","")[:200],"pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}
-    return {"hot_discussions":[],"user_sentiment":"分析失败","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}
+                    except: return {"hot_discussions":[],"user_sentiment":c.get("text","")[:200],"pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":"","keyword_cloud":[],"weekly_summary":""}
+    return {"hot_discussions":[],"user_sentiment":"分析失败","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":"","keyword_cloud":[],"weekly_summary":""}
 
 
 def fmt_change(c,p):
@@ -171,11 +177,17 @@ returning_speakers=main_speakers&prev_speakers
 
 # Step 4: ARK Analysis
 print("\n🤖 ARK 话题分析...")
+print(f"  📝 样本数: {len(all_samples)} 条消息")
+if all_samples:
+    print(f"  📝 样本总字符: {sum(len(m) for m in all_samples)}")
+    print(f"  📝 第一条: {all_samples[0][:100]}")
 analysis=arkanalyze(all_samples)
-print(f"  🔥 话题: {', '.join(analysis.get('topics',[]))}")
-print(f"  {'🟢' if analysis.get('sentiment')=='positive' else '🟡' if analysis.get('sentiment')=='neutral' else '🔴'} 情绪: {analysis.get('sentiment','?')}")
-print(f"  📝 {analysis.get('summary','')}")
-if analysis.get('concerns'): print(f"  ⚠️ {analysis.get('concerns','')}")
+print(f"  🏷️ keyword_cloud: {analysis.get('keyword_cloud',[])}")
+print(f"  📝 weekly_summary: {analysis.get('weekly_summary','')[:80]}")
+topics_list = [d.get('theme','') for d in analysis.get('hot_discussions',[])]
+print(f"  🔥 话题: {', '.join(topics_list[:5])}")
+print(f"  💬 情绪: {analysis.get('user_sentiment','?')[:80]}")
+print(f"  ⚠️ 痛点: {', '.join(analysis.get('pain_points',[])[:3])}")
 
 # Step 5: Generate HTML
 print("\n🌐 生成 HTML...")
@@ -240,6 +252,21 @@ if prev_total>0:
 # Sentiment display
 user_sent=analysis.get("user_sentiment","")
 sent_color="#8892b0"
+
+keyword_html = ""
+if analysis.get("keyword_cloud"):
+    print(f"  DEBUG: keyword_cloud is TRUTHY: {len(analysis.get('keyword_cloud',[]))} items")
+    tags = " ".join(f'<span class="tag kw" style="background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.2);color:#00d4ff">{w}</span>' for w in analysis["keyword_cloud"])
+    keyword_html = f'<div class="section"><div class="section-title"><span class="icon">🏷️</span> 高频关键词</div><div class="tags-area">{tags}</div></div>'
+else:
+    print(f"  DEBUG: keyword_cloud is FALSY: {repr(analysis.get('keyword_cloud'))}")
+
+summary_html = ""
+if analysis.get("weekly_summary"):
+    print(f"  DEBUG: weekly_summary is TRUTHY: {len(analysis.get('weekly_summary',''))} chars")
+    summary_html = f'<div class="section"><div class="section-title"><span class="icon">📝</span> 本周运营总结</div><p style="color:#e0e6f0;font-size:14px;line-height:1.8">{analysis["weekly_summary"]}</p></div>'
+else:
+    print(f"  DEBUG: weekly_summary is FALSY: {repr(analysis.get('weekly_summary'))}")
 
 html=f'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -355,7 +382,11 @@ body{{background:#0a0e17;color:#e0e6f0;font-family:-apple-system,'Inter','Segoe 
 <div class="section">
   <div class="section-title"><span class="icon">💬</span> 代表发言摘录</div>
   <div class="quotes-area">{quotes_html or '<p style="color:#5a6480">暂无代表发言</p>'}</div>
-  {f'<div style="margin-top:12px;padding:10px;background:rgba(0,212,255,.05);border-radius:8px;font-size:12px;color:#8892b0">🔮 新趋势：{analysis.get("emerging_topics","")}</div>' if analysis.get("emerging_topics") else ''}
+{f'<div style="margin-top:12px;padding:10px;background:rgba(0,212,255,.05);border-radius:8px;font-size:12px;color:#8892b0">🔮 新趋势：{analysis.get("emerging_topics","")}</div>' if analysis.get("emerging_topics") else ''}
+
+{keyword_html}
+
+{summary_html}
 </div>
 
 <!-- ═══ 日活跃趋势 ═══ -->
@@ -414,7 +445,9 @@ this_week={
     "week":week_key,"label":week_label,"total":total,"chat_area":mc,
     "speakers_chat":list(main_speakers),"speakers_count":mc_speakers,
     "chan_data":chan_data,"top_users":[(u,c) for u,c in top_users],
-    "sentiment":analysis.get("sentiment"),"topics":analysis.get("topics",[]),
+    "user_sentiment":analysis.get("user_sentiment",""),
+    "hot_discussions":analysis.get("hot_discussions",[]),
+    "pain_points":analysis.get("pain_points",[]),
     "date":now.isoformat()
 }
 cache["weeks"].append(this_week)
@@ -430,18 +463,23 @@ for name in sorted(chan_data.keys(),key=lambda x:-chan_data[x])[:5]:
     top5+=f"\n{i}. #{name}: {c:,}条"
 ns=len(new_speakers); rs=len(returning_speakers)
 
+topics_for_feishu = [d.get('theme','') for d in analysis.get('hot_discussions',[])]
+pain_pts = analysis.get('pain_points',[])
+
 text=f"""📢 chat-area：**{mc:,}** 条（👥 {mc_speakers}人）
 🗣️ 全频道总计：**{total:,}** 条 · 日均 **{daily_avg:,}** 条
 🆕 新发言：{ns}人 · 🔄 回流：{rs}人
 
 🔥 **LLM 话题分析**：
-{', '.join(analysis.get('topics',[])[:5])}
+{', '.join(topics_for_feishu[:5])}
 {analysis.get("user_sentiment","")}
 
 📡 **频道 TOP 5**：{top5}"""
 
-if analysis.get('concerns'):
-    text+=f"\n\n⚠️ {analysis.get('concerns','')}"
+if pain_pts:
+    text+=f"\n\n⚠️ 痛点：{'；'.join(pain_pts[:3])}"
+if analysis.get('weekly_summary'):
+    text+=f"\n\n📝 {analysis.get('weekly_summary','')[:200]}"
 
 payload=json.dumps({
     "msg_type":"interactive",
