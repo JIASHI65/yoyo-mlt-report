@@ -74,33 +74,32 @@ def quick_count(channel_id):
     return count
 
 def arkanalyze(messages):
-    if not messages: return {"topics":[],"sentiment":"neutral","summary":"","concerns":"","keywords":[]}
-    text="\n".join(f"{i+1}. {m}" for i,m in enumerate(messages[:60]))
-    prompt=f"""分析以下游戏社群本周聊天消息，返回纯JSON（不要markdown）：
-{{"topics":["话题1","话题2",...最多6个],
- "sentiment":"positive/neutral/negative/投诉",
- "summary":"一句话总结本周社群氛围，30字以内",
- "concerns":"值得关注的问题，无则留空",
- "keywords":["关键词1","关键词2",...最多8个]}}
+    if not messages: return {"hot_discussions":[],"user_sentiment":"","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}
+    text="\n".join(f"{i+1}. {m}" for i,m in enumerate(messages[:80]))
+    prompt=f"""你是社群运营分析师。分析以下游戏社群本周聊天记录，给出具体、有信息量的分析。
 
-消息：
-{text}"""
-    data=json.dumps({"model":"deepseek-v4-flash-260425","input":[{"role":"user","content":[{"type":"input_text","text":prompt}]}]}).encode()
+返回纯JSON（不要markdown代码块）：
+{{"hot_discussions":[{{"theme":"具体主题","detail":"大家聊什么、代表观点","buzz":"🔥高/📊中/💬一般"}}],"user_sentiment":"整体情绪+原因(一句话)","pain_points":["具体痛点1"],"highlights":["亮点/有趣事件"],"notable_quotes":["代表发言"],"emerging_topics":"新趋势"}}
+
+要求：不要泛泛而谈，pain_points要写用户实际抱怨的游戏内容。用中文返回。
+
+聊天记录：
+{{text}}"""
+    data=json.dumps({{"model":"deepseek-v4-flash-260425","input":[{{"role":"user","content":[{{"type":"input_text","text":prompt}}]}}]}}).encode()
     req=urllib.request.Request("https://ark.cn-beijing.volces.com/api/v3/responses",data=data,
-        headers={"Content-Type":"application/json","Authorization":f"Bearer {ARK_KEY}"})
-    resp=json.loads(urllib.request.urlopen(req,timeout=60).read())
+        headers={{"Content-Type":"application/json","Authorization":f"Bearer {{ARK_KEY}}"}})
+    resp=json.loads(urllib.request.urlopen(req,timeout=90).read())
     for item in resp.get("output",[]):
         if item.get("type")=="message":
             for c in item.get("content",[]):
                 if c.get("type")=="output_text":
                     try:
                         raw=c.get("text","").strip()
-                        if raw.startswith("```"):raw="\n".join(raw.split("\n")[1:])
-                        if raw.endswith("```"):raw="\n".join(raw.split("\n")[:-1])
-                        raw=raw.strip().lstrip("json")
+                        for fence in ["```json","```"]: raw=raw.replace(fence,"")
                         return json.loads(raw)
-                    except:return {"topics":[],"sentiment":"neutral","summary":c.get("text","")[:200],"concerns":"","keywords":[]}
-    return {"topics":[],"sentiment":"neutral","summary":"分析失败","concerns":"","keywords":[]}
+                    except: return {{"hot_discussions":[],"user_sentiment":c.get("text","")[:200],"pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}}
+    return {{"hot_discussions":[],"user_sentiment":"分析失败","pain_points":[],"highlights":[],"notable_quotes":[],"emerging_topics":""}}
+
 
 def fmt_change(c,p):
     if p==0 and c==0:return "0%"
@@ -202,15 +201,32 @@ for i,(name,score) in enumerate(top_users):
     if i<3:top_html+=f'<li><span class="rank" style="color:{medal_c[i]}">{medals[i]}</span><span class="name">{name}</span><span class="score">~{score}条</span></li>'
     else:top_html+=f'<li><span class="rank">#{i+1}</span><span class="name">{name}</span><span class="score">~{score}条</span></li>'
 
-# Topics display
-topics_tags=""
-topic_c=["#00d4ff","#b388ff","#ff6b9d","#00e676","#ffab00","#ff6b6b"]
-for i,t in enumerate(analysis.get("topics",[])[:6]):
-    c=topic_c[i%6]; topics_tags+=f'<span class="tag" style="border-color:{c};color:{c}">{t}</span>'
+# Generate rich discussion cards
+discussion_cards=""
+buzz_bg={"🔥高":"rgba(255,107,107,.1)","📊中":"rgba(255,171,0,.1)","💬一般":"rgba(100,100,255,.1)"}
+buzz_border={"🔥高":"rgba(255,107,107,.25)","📊中":"rgba(255,171,0,.25)","💬一般":"rgba(100,100,255,.15)"}
+for d in analysis.get("hot_discussions",[]):
+    bg=buzz_bg.get(d.get("buzz",""),"rgba(255,255,255,.05)")
+    bd=buzz_border.get(d.get("buzz",""),"rgba(255,255,255,.1)")
+    discussion_cards+=f'''<div class="disc-card" style="border-color:{bd};background:{bg}">
+<div class="disc-header"><span class="buzz-badge">{d.get("buzz","")}</span> {d.get("theme","")}</div>
+<div class="disc-body">{d.get("detail","")}</div>
+</div>'''
 
-keywords_tags=""
-for i,k in enumerate(analysis.get("keywords",[])[:8]):
-    c=topic_c[i%6]; keywords_tags+=f'<span class="tag kw" style="border-color:{c};color:{c}">{k}</span>'
+# Pain points
+pain_html=""
+for p in analysis.get("pain_points",[]):
+    pain_html+=f'<li class="pain-item">⚠️ {p}</li>'
+
+# Highlights
+high_html=""
+for h in analysis.get("highlights",[]):
+    high_html+=f'<li class="highlight-item">✨ {h}</li>'
+
+# Quotes
+quotes_html=""
+for q in analysis.get("notable_quotes",[]):
+    quotes_html+=f'<div class="quote-card">「{q}」</div>'
 
 # Activity drop alert
 alert_html=""
@@ -221,10 +237,9 @@ if prev_total>0:
     elif drop_pct>50:
         alert_html=f'<div class="alert" style="border-color:rgba(0,230,118,.3)">📈 活跃度大幅上升：本周消息量较上周增长 {int(drop_pct)}%</div>'
 
-# Sentiment badge
-sent=analysis.get("sentiment","neutral")
-sent_label={"positive":"🟢 积极","neutral":"⚪ 中性","negative":"🟡 负面","投诉":"🔴 投诉"}.get(sent,sent)
-sent_color={"positive":"#00e676","neutral":"#8892b0","negative":"#ffab00","投诉":"#ff6b6b"}.get(sent,"#8892b0")
+# Sentiment display
+user_sent=analysis.get("user_sentiment","")
+sent_color="#8892b0"
 
 html=f'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -281,6 +296,19 @@ body{{background:#0a0e17;color:#e0e6f0;font-family:-apple-system,'Inter','Segoe 
 /* Alert */
 .alert{{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:10px;padding:12px 18px;margin-bottom:16px;font-size:13px;color:#ff6b6b}}
 /* Footer */
+/* Discussion cards */
+.disc-card{{border:1px solid;border-radius:10px;padding:14px 18px;margin-bottom:10px}}
+.disc-header{{font-weight:600;font-size:14px;margin-bottom:6px;color:#e0e6f0}}
+.disc-body{{font-size:12.5px;color:#8892b0;line-height:1.6}}
+.buzz-badge{{font-size:10px;margin-right:6px}}
+/* Pain/Highlight lists */
+.pain-list,.highlight-list{{list-style:none}}
+.pain-item,.highlight-item{{padding:6px 10px;margin:4px 0;background:rgba(0,0,0,.15);border-radius:6px;font-size:12.5px;color:#e0e6f0}}
+.pain-item{{border-left:3px solid rgba(255,107,107,.5)}}
+.highlight-item{{border-left:3px solid rgba(0,230,118,.5)}}
+/* Quotes */
+.quotes-area{{display:flex;flex-wrap:wrap;gap:8px}}
+.quote-card{{background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.12);border-radius:8px;padding:10px 14px;font-size:12px;color:#c0c8d8;font-style:italic;flex:1;min-width:200px}}
 .footer{{text-align:center;padding:24px;color:#5a6480;font-size:11px}}
 .footer p{{margin-top:3px}}
 </style></head>
@@ -304,16 +332,30 @@ body{{background:#0a0e17;color:#e0e6f0;font-family:-apple-system,'Inter','Segoe 
   <div class="kpi-card"><div class="label">🆕 新发言者</div><div class="value pink">{len(new_speakers):,}</div><div class="muted">本周首次说话</div></div>
   <div class="kpi-card"><div class="label">🔄 回流用户</div><div class="value orange">{len(returning_speakers):,}</div><div class="muted">上周也发言了</div></div>
   <div class="kpi-card"><div class="label">📡 活跃频道</div><div class="value purple">{active_chan}<span style="font-size:14px;color:#8892b0"> /{len(CHANNELS)}</span></div><div class="muted">本周有消息的频道</div></div>
-  <div class="kpi-card"><div class="label">{sent_label}</div><div class="value" style="color:{sent_color};font-size:22px">社群氛围</div><span style="font-size:11px;color:{sent_color}">{analysis.get('summary','')[:24]}...</span></div>
+  <div class="kpi-card"><div class="label">😊 社群氛围</div><div class="value" style="color:#00d4ff;font-size:22px">详细分析</div><span style="font-size:11px;color:#8892b0">见下方讨论区</span></div>
 </div>
 
 <!-- ═══ 话题 & 情绪 ═══ -->
 <div class="section">
-  <div class="section-title"><span class="icon">🔥</span> LLM 话题分析 · 本周热议</div>
-  <div class="tags-area">{topics_tags or '暂无数据'}</div>
-  <div style="margin-top:10px;font-size:13px;color:#8892b0">📝 {analysis.get('summary','')}</div>
-  {f'<div style="margin-top:8px;font-size:12px;color:#ffab00">⚠️ {analysis.get("concerns","")}</div>' if analysis.get("concerns") else ''}
-  <div style="margin-top:10px"><span style="font-size:11px;color:#5a6480">高频词：</span><span class="tags-area">{keywords_tags or '暂无'}</span></div>
+  <div class="section-title"><span class="icon">🔥</span> 热议话题详情 · LLM 分析</div>
+  {discussion_cards or '<p style="color:#5a6480">暂无分析数据</p>'}
+</div>
+
+<div class="two-col">
+<div class="section">
+  <div class="section-title"><span class="icon">⚠️</span> 关注痛点</div>
+  <ul class="pain-list">{pain_html or '<li style="color:#5a6480">本周无特别痛点</li>'}</ul>
+</div>
+<div class="section">
+  <div class="section-title"><span class="icon">✨</span> 本周亮点</div>
+  <ul class="highlight-list">{high_html or '<li style="color:#5a6480">暂无亮点</li>'}</ul>
+</div>
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="icon">💬</span> 代表发言摘录</div>
+  <div class="quotes-area">{quotes_html or '<p style="color:#5a6480">暂无代表发言</p>'}</div>
+  {f'<div style="margin-top:12px;padding:10px;background:rgba(0,212,255,.05);border-radius:8px;font-size:12px;color:#8892b0">🔮 新趋势：{analysis.get("emerging_topics","")}</div>' if analysis.get("emerging_topics") else ''}
 </div>
 
 <!-- ═══ 日活跃趋势 ═══ -->
